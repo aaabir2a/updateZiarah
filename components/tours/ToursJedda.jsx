@@ -1,0 +1,220 @@
+"use client";
+import Image from "next/image";
+import Link from "next/link";
+import { useSelector } from "react-redux";
+import Slider from "react-slick";
+import useWindowSize from "@/hooks/useWindowSize";
+import TourSkeleton from "../skeleton/TourSkeleton";
+import { useAllTour } from "@/hooks/useAllTour";
+
+const ToursJedda = ({ filterTour }) => {
+  const { data, error, isLoading } = useAllTour();
+  const { currentCurrency } = useSelector((state) => state.currency);
+  const width = useWindowSize();
+  const isMobile = width < 768;
+
+  // Filter tours for Jeddah location
+  const filteredTours =
+    data?.filter((tour) => {
+      const isPublished = tour.published === true;
+      const isJeddahLocation = tour.location_type
+        ?.toLowerCase()
+        .includes("jeddah");
+      return isPublished && isJeddahLocation;
+    }) || [];
+
+  // Calculate per person price
+  const calculatePerPersonPrice = (tour) => {
+    const dayTourPriceList = tour.day_tour_price_list;
+    if (dayTourPriceList && dayTourPriceList.length > 0) {
+      const groupPrice = parseFloat(dayTourPriceList[0].group_price || 0);
+      const groupSize = parseInt(tour.group_size || 1);
+      return (groupPrice / groupSize).toFixed(2);
+    }
+    return "0.00";
+  };
+
+  const settings = {
+    dots: true,
+    infinite: true,
+    speed: 500,
+    slidesToShow: 4,
+    slidesToScroll: 4,
+    responsive: [
+      {
+        breakpoint: 992,
+        settings: {
+          slidesToShow: 3,
+          slidesToScroll: 3,
+        },
+      },
+      {
+        breakpoint: 768,
+        settings: {
+          slidesToShow: 3,
+          slidesToScroll: 3,
+        },
+      },
+      {
+        breakpoint: 540,
+        settings: {
+          slidesToShow: 2,
+          slidesToScroll: 2,
+        },
+      },
+      {
+        breakpoint: 300,
+        settings: {
+          slidesToShow: 1.09,
+          slidesToScroll: 1,
+          centerMode: true,
+          centerPadding: "35px",
+        },
+      },
+    ],
+  };
+
+  var itemSettings = {
+    dots: true,
+    infinite: true,
+    speed: 500,
+    slidesToShow: 1,
+    slidesToScroll: 1,
+  };
+
+  // custom navigation
+  function Arrow(props) {
+    let className =
+      props.type === "next"
+        ? "slick_arrow-between slick_arrow -next arrow-md flex-center button -blue-1 bg-secondary shadow-1 size-30 rounded-full js-next"
+        : "slick_arrow-between slick_arrow -prev arrow-md flex-center button -blue-1 bg-secondary shadow-1 size-30 rounded-full js-prev";
+    className += " arrow";
+    const char =
+      props.type === "next" ? (
+        <>
+          <i className="icon icon-chevron-right text-12 text-light"></i>
+        </>
+      ) : (
+        <>
+          <span className="icon icon-chevron-left text-12 text-light"></span>
+        </>
+      );
+    return (
+      <button className={className} onClick={props.onClick}>
+        {char}
+      </button>
+    );
+  }
+
+  if (isLoading) {
+    return " ";
+  }
+
+  if (error || filteredTours.length === 0) {
+    return " ";
+  }
+
+  return (
+    <Slider
+      {...settings}
+      arrows={true}
+      nextArrow={<Arrow type="next" />}
+      prevArrow={<Arrow type="prev" />}
+    >
+      {filteredTours?.map((item) => {
+        const perPersonPrice = calculatePerPersonPrice(item);
+
+        return (
+          <div key={item?.id}>
+            <Link
+              href={`/tour/${item?.slug}`}
+              style={{ cursor: "pointer" }}
+              className="tourCard -type-1 rounded-4 hover-inside-slider"
+            >
+              <div className="tourCard__image position-relative">
+                <div className="inside-slider">
+                  {item?.cloudflare_thumbnail_image_url && (
+                    <div className="cardImage ratio ratio-1:1">
+                      <div className="cardImage__content ">
+                        <Image
+                          width={300}
+                          height={300}
+                          priority
+                          className="col-12 js-lazy"
+                          src={item?.cloudflare_thumbnail_image_url}
+                          alt={item?.name}
+                        />
+                      </div>
+                    </div>
+                  )}
+
+                  <div className="cardImage__leftBadge sm:d-none">
+                    <div className="buttons">
+                      <button
+                        style={{
+                          backgroundColor: "#353537",
+                          backgroundImage:
+                            "linear-gradient(to right, #353537 , #0d0c0d)",
+                        }}
+                      >
+                        {`${currentCurrency?.symbol} ${perPersonPrice}`}{" "}
+                        <span> PER PERSON</span>
+                      </button>
+                      <button>No</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div className="tourCard__content mt-10">
+                <div className="d-flex justify-content-between lh-14 mb-5">
+                  <div className="text-14 md:text-12 text-light-1">
+                    {isMobile
+                      ? `${item?.duration || "Full Day"}`
+                      : `${item?.duration || "Full Day Tour"}`}
+                  </div>
+                  <div className="ml-10 mr-10" />
+                  <div className="col-auto">
+                    <div className="text-14 md:text-12 text-dark-1 fw-bold">
+                      From {currentCurrency?.symbol}
+                      <span className="text-16 md:text-13 fw-600 text-blue-1 fw-bold">
+                        {" "}
+                        {perPersonPrice}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+                <h4 className="tourCard__title text-dark-5 text-18 md:text-13 lh-16 fw-600">
+                  <span>{item?.name}</span>
+                </h4>
+                <p className="text-light-1 lh-14 text-14 md:text-12 mt-5">
+                  {item?.location_type}
+                </p>
+
+                <div className="row justify-between items-center pt-15">
+                  <div className="col-auto">
+                    <div className="d-flex items-center">
+                      <div className="d-flex items-center x-gap-5">
+                        {[...Array(5)].map((_, i) => (
+                          <div
+                            key={i}
+                            className="icon-star text-yellow-1 text-10"
+                          />
+                        ))}
+                      </div>
+                      <div className="text-14 md:text-12 text-light-1 ml-10">
+                        {item?.group_size} max group size
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </Link>
+          </div>
+        );
+      })}
+    </Slider>
+  );
+};
+
+export default ToursJedda;
